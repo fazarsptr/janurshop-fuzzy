@@ -40,6 +40,20 @@ $stockStatusLabels = [
     'empty' => 'Stok Habis'
 ];
 
+$sortOptions = [
+    'newest'     => ['label' => 'Terbaru', 'order_by' => 'i.id DESC'],
+    'name_asc'   => ['label' => 'Nama A-Z', 'order_by' => 'i.name ASC, i.id DESC'],
+    'name_desc'  => ['label' => 'Nama Z-A', 'order_by' => 'i.name DESC, i.id DESC'],
+    'stock_asc'  => ['label' => 'Stok Terendah', 'order_by' => 'i.stock ASC, i.id DESC'],
+    'stock_desc' => ['label' => 'Stok Tertinggi', 'order_by' => 'i.stock DESC, i.id DESC']
+];
+
+$sort = isset($_GET['sort']) ? trim($_GET['sort']) : 'newest';
+if (!array_key_exists($sort, $sortOptions)) {
+    $sort = 'newest';
+}
+$orderByClause = $sortOptions[$sort]['order_by'];
+
 $isFiltered = ($search !== '' || $stock_status !== 'all');
 
 global $conn;
@@ -69,7 +83,7 @@ $query = "
     FROM items i
     LEFT JOIN suppliers s ON i.supplier_id = s.id
     $whereClause
-    ORDER BY i.id DESC
+    ORDER BY $orderByClause
 ";
 
 if (!empty($params)) {
@@ -186,10 +200,15 @@ if (!empty($params)) {
         <h5 class="mb-0">Data Barang</h5>
         <div class="d-flex gap-2 flex-wrap">
             <form method="GET" action="items.php" class="d-flex gap-2 flex-wrap align-items-center">
-                <select name="stock_status" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                <select name="stock_status" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()" title="Filter Status Stok">
                     <option value="all" <?php echo ($stock_status === 'all') ? 'selected' : ''; ?>>Semua Stok</option>
                     <option value="low" <?php echo ($stock_status === 'low') ? 'selected' : ''; ?>>Stok Rendah</option>
                     <option value="empty" <?php echo ($stock_status === 'empty') ? 'selected' : ''; ?>>Stok Habis</option>
+                </select>
+                <select name="sort" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()" title="Urutkan Barang">
+                    <?php foreach ($sortOptions as $key => $option): ?>
+                        <option value="<?php echo $key; ?>" <?php echo ($sort === $key) ? 'selected' : ''; ?>><?php echo $option['label']; ?></option>
+                    <?php endforeach; ?>
                 </select>
                 <div class="input-group input-group-sm" style="min-width: 220px;">
                     <input type="text" name="search" class="form-control" placeholder="Cari kode atau nama barang..." value="<?php echo htmlspecialchars($search); ?>">
